@@ -7,10 +7,10 @@ BACKUP_DIR="${BACKUP_DIR:-$DEPLOY_PATH/backups}"
 mkdir -p "$BACKUP_DIR"
 cd "$DEPLOY_PATH"
 
-case "$IMAGE" in
-  ghcr.io/ludafenqi/sub2api:sha-[0-9a-f][0-9a-f]*) ;;
-  *) echo "Only immutable sha-<commit> image tags may be deployed." >&2; exit 2 ;;
-esac
+if [[ ! "$IMAGE" =~ ^ghcr\.io/ludafenqi/sub2api:sha-[0-9a-f]{40}$ ]]; then
+  echo "Only immutable sha-<40-character-commit> image tags may be deployed." >&2
+  exit 2
+fi
 
 compose=(docker compose -f "$COMPOSE_FILE")
 db_cid=$("${compose[@]}" ps -q "$DB_SERVICE")
