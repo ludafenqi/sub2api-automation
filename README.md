@@ -29,13 +29,12 @@ Create a fine-grained personal access token in GitHub:
   - Contents: Read and write
   - Metadata: Read-only (automatically selected)
 
-Add it to this repository as an Actions secret named:
+Create two fine-grained tokens, each limited to the named repository:
 
-- SUB2API_SYNC_TOKEN
+- SUB2API_SYNC_TOKEN: repository ludafenqi/sub2api, Contents read/write.
+- SUB2API_DISPATCH_TOKEN: repository ludafenqi/sub2api-automation, Contents read/write (needed to send the repository_dispatch event).
 
-This token is used only to call GitHub's fork-sync operation on
-ludafenqi/sub2api. Do not use a broad classic token if a fine-grained token
-is available.
+Both tokens need Metadata read-only (automatically selected). Do not use a broad classic token if fine-grained tokens are available.
 
 ### 2. Enable Actions and package publishing
 
