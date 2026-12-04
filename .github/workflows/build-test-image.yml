@@ -1,0 +1,68 @@
+name: Build and test Sub2API image
+
+on:
+  repository_dispatch:
+    types: [sub2api-upstream-synced]
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: Full 40-character commit SHA in ludafenqi/sub2api main
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: test-image-\${{ github.event.client_payload.sha || inputs.sha }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate source commit
+        id: source
+        env:
+          REQUESTED_SHA: \${{ github.event.client_payload.sha || inputs.sha }}
+        run: |
+          set -euo pipefail
+          [[ "$REQUESTED_SHA" =~ ^[0-9a-f]{40}$ ]]
+          actual=$(gh api repos/ludafenqi/sub2api/commits/"$REQUESTED_SHA" --jq .sha)
+          test "$actual" = "$REQUESTED_SHA"
+          echo "sha=$actual" >> "$GITHUB_OUTPUT"
+        env:
+          GH_TOKEN: \${{ github.token }}
+          REQUESTED_SHA: \${{ github.event.client_payload.sha || inputs.sha }}
+      - uses: actions/checkout@v6
+        with:
+          repository: ludafenqi/sub2api
+          ref: \${{ steps.source.outputs.sha }}
+          token: \${{ github.token }}
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - name: Login to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: \${{ github.repository_owner }}
+          password: \${{ secrets.GITHUB_TOKEN }}
+      - name: Build and push immutable test image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ghcr.io/ludafenqi/sub2api:test-\${{ steps.source.outputs.sha }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/ludafenqi/sub2api
+            org.opencontainers.image.revision=\${{ steps.source.outputs.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Verify published manifest
+        run: |
+          set -euo pipefail
+          docker buildx imagetools inspect "ghcr.io/ludafenqi/sub2api:test-\${{ steps.source.outputs.sha }}"
