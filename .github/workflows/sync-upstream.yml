@@ -19,7 +19,7 @@ jobs:
       - name: Check upstream and fork
         id: compare
         env:
-          GH_TOKEN: \${{ secrets.SUB2API_SYNC_TOKEN }}
+          GH_TOKEN: ${{ secrets.SUB2API_SYNC_TOKEN }}
         run: |
           set -euo pipefail
           if [[ -z "$GH_TOKEN" ]]; then
@@ -39,7 +39,7 @@ jobs:
       - name: Sync fork main from upstream
         if: steps.compare.outputs.changed == 'true'
         env:
-          GH_TOKEN: \${{ secrets.SUB2API_SYNC_TOKEN }}
+          GH_TOKEN: ${{ secrets.SUB2API_SYNC_TOKEN }}
         run: |
           set -euo pipefail
           gh api --method POST repos/ludafenqi/sub2api/merge-upstream \
@@ -48,7 +48,7 @@ jobs:
         if: steps.compare.outputs.changed == 'true'
         id: verify
         env:
-          GH_TOKEN: \${{ secrets.SUB2API_SYNC_TOKEN }}
+          GH_TOKEN: ${{ secrets.SUB2API_SYNC_TOKEN }}
         run: |
           set -euo pipefail
           fork=$(gh api repos/ludafenqi/sub2api/branches/main --jq .commit.sha)
@@ -58,8 +58,8 @@ jobs:
       - name: Trigger test image build
         if: steps.compare.outputs.changed == 'true'
         env:
-          GH_TOKEN: \${{ secrets.SUB2API_SYNC_TOKEN }}
+          GH_TOKEN: ${{ secrets.SUB2API_SYNC_TOKEN }}
         run: |
           gh api --method POST repos/ludafenqi/sub2api-automation/dispatches \
             -f event_type=sub2api-upstream-synced \
-            -f "client_payload[sha]=\${{ steps.verify.outputs.sha }}"
+            -f "client_payload[sha]=${{ steps.verify.outputs.sha }}"
