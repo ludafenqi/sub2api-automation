@@ -58,7 +58,7 @@ jobs:
       - name: Trigger test image build
         if: steps.compare.outputs.changed == 'true'
         env:
-          GH_TOKEN: ${{ secrets.SUB2API_SYNC_TOKEN }}
+          GH_TOKEN: ${{ secrets.SUB2API_DISPATCH_TOKEN }}
         run: |
           gh api --method POST repos/ludafenqi/sub2api-automation/dispatches \
             -f event_type=sub2api-upstream-synced \
