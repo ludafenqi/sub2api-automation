@@ -24,8 +24,6 @@ jobs:
     steps:
       - name: Validate source commit
         id: source
-        env:
-          REQUESTED_SHA: ${{ github.event.client_payload.sha || inputs.sha }}
         run: |
           set -euo pipefail
           [[ "$REQUESTED_SHA" =~ ^[0-9a-f]{40}$ ]]
