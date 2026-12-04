@@ -21,15 +21,7 @@ This private repository automates the unmodified upstream fork at
 
 ### 1. Add the upstream-sync token
 
-Create a fine-grained personal access token in GitHub:
-
-- Resource owner: ludafenqi
-- Repository access: only ludafenqi/sub2api
-- Repository permissions:
-  - Contents: Read and write
-  - Metadata: Read-only (automatically selected)
-
-Create two fine-grained tokens, each limited to the named repository:
+Create two fine-grained personal access tokens, each limited to the named repository:
 
 - SUB2API_SYNC_TOKEN: repository ludafenqi/sub2api, Contents read/write.
 - SUB2API_DISPATCH_TOKEN: repository ludafenqi/sub2api-automation, Contents read/write (needed to send the repository_dispatch event).
@@ -39,7 +31,10 @@ Both tokens need Metadata read-only (automatically selected). Do not use a broad
 ### 2. Enable Actions and package publishing
 
 In Settings → Actions → General, allow GitHub Actions and use the
-workflow-declared GITHUB_TOKEN permissions.
+workflow-declared GITHUB_TOKEN permissions. For an actual human approval gate,
+configure required reviewers for the `release-approval` and `production-deploy`
+environments under Settings → Environments. The workflow dispatch and explicit
+confirmation inputs remain mandatory even without environment reviewers.
 
 The test-build workflow uses GITHUB_TOKEN with packages: write to publish
 the container package. The package is named ghcr.io/ludafenqi/sub2api.
