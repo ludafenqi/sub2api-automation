@@ -60,6 +60,7 @@ Add these Actions secrets when the VPS deployment target is confirmed:
 | VPS_DEPLOY_PATH | Directory containing the existing Sub2API Compose project |
 | VPS_COMPOSE_FILE | Compose file path, relative to deploy path or absolute |
 | VPS_DB_SERVICE | PostgreSQL Compose service name; normally postgres |
+| GHCR_READ_TOKEN | Optional read:packages token if the GHCR package is private |
 
 The deploy workflow defaults the app service to sub2api. The expected database
 service must provide pg_dump and the POSTGRES_USER / POSTGRES_DB
