@@ -1,0 +1,65 @@
+name: Sync upstream main
+
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sync-sub2api-main
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check upstream and fork
+        id: compare
+        env:
+          GH_TOKEN: \${{ secrets.SUB2API_SYNC_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$GH_TOKEN" ]]; then
+            echo "::error::Missing SUB2API_SYNC_TOKEN secret."
+            exit 1
+          fi
+          upstream=$(gh api repos/Wei-Shaw/sub2api/branches/main --jq .commit.sha)
+          fork=$(gh api repos/ludafenqi/sub2api/branches/main --jq .commit.sha)
+          echo "upstream=$upstream" >> "$GITHUB_OUTPUT"
+          echo "fork_before=$fork" >> "$GITHUB_OUTPUT"
+          if [[ "$upstream" == "$fork" ]]; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "Fork is already current."
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Sync fork main from upstream
+        if: steps.compare.outputs.changed == 'true'
+        env:
+          GH_TOKEN: \${{ secrets.SUB2API_SYNC_TOKEN }}
+        run: |
+          set -euo pipefail
+          gh api --method POST repos/ludafenqi/sub2api/merge-upstream \
+            -f branch=main
+      - name: Verify synchronized commit
+        if: steps.compare.outputs.changed == 'true'
+        id: verify
+        env:
+          GH_TOKEN: \${{ secrets.SUB2API_SYNC_TOKEN }}
+        run: |
+          set -euo pipefail
+          fork=$(gh api repos/ludafenqi/sub2api/branches/main --jq .commit.sha)
+          upstream=$(gh api repos/Wei-Shaw/sub2api/branches/main --jq .commit.sha)
+          test "$fork" = "$upstream"
+          echo "sha=$fork" >> "$GITHUB_OUTPUT"
+      - name: Trigger test image build
+        if: steps.compare.outputs.changed == 'true'
+        env:
+          GH_TOKEN: \${{ secrets.SUB2API_SYNC_TOKEN }}
+        run: |
+          gh api --method POST repos/ludafenqi/sub2api-automation/dispatches \
+            -f event_type=sub2api-upstream-synced \
+            -f "client_payload[sha]=\${{ steps.verify.outputs.sha }}"
