@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: read
+  actions: write
 
 concurrency:
   group: sync-sub2api-main
@@ -23,11 +24,11 @@ jobs:
         run: |
           set -euo pipefail
           if [[ -z "$GH_TOKEN" ]]; then
-            echo "::error::Missing SUB2API_SYNC_TOKEN secret."
+            echo "::error::Missing SUB2API_SYNC_TOKEN secret. Create a PAT with Contents read/write on ludafenqi/sub2api and add it as an Actions secret."
             exit 1
           fi
-          upstream=$(gh api repos/Wei-Shaw/sub2api/branches/main --jq .commit.sha)
-          fork=$(gh api repos/ludafenqi/sub2api/branches/main --jq .commit.sha)
+          upstream=$(gh api repos/Wei-Shaw/sub2api/branches/main --jq .commit.sha) || { echo "::error::Cannot read upstream Wei-Shaw/sub2api (check PAT/token or network)."; exit 1; }
+          fork=$(gh api repos/ludafenqi/sub2api/branches/main --jq .commit.sha) || { echo "::error::Cannot read fork ludafenqi/sub2api (check PAT permissions)."; exit 1; }
           echo "upstream=$upstream" >> "$GITHUB_OUTPUT"
           echo "fork_before=$fork" >> "$GITHUB_OUTPUT"
           if [[ "$upstream" == "$fork" ]]; then
@@ -43,7 +44,7 @@ jobs:
         run: |
           set -euo pipefail
           gh api --method POST repos/ludafenqi/sub2api/merge-upstream \
-            -f branch=main
+            -f branch=main || { echo "::error::merge-upstream failed (409/422 usually means fork diverged from upstream; check branch protection or sync manually)."; exit 1; }
       - name: Verify synchronized commit
         if: steps.compare.outputs.changed == 'true'
         id: verify
@@ -53,13 +54,14 @@ jobs:
           set -euo pipefail
           fork=$(gh api repos/ludafenqi/sub2api/branches/main --jq .commit.sha)
           upstream=$(gh api repos/Wei-Shaw/sub2api/branches/main --jq .commit.sha)
-          test "$fork" = "$upstream"
+          test "$fork" = "$upstream" || { echo "::error::Fork HEAD ($fork) does not match upstream ($upstream) after merge-upstream."; exit 1; }
           echo "sha=$fork" >> "$GITHUB_OUTPUT"
       - name: Trigger test image build
         if: steps.compare.outputs.changed == 'true'
         env:
-          GH_TOKEN: ${{ secrets.SUB2API_DISPATCH_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
         run: |
+          set -euo pipefail
           gh api --method POST repos/ludafenqi/sub2api-automation/dispatches \
             -f event_type=sub2api-upstream-synced \
             -f "client_payload[sha]=${{ steps.verify.outputs.sha }}"
