@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   actions: write
 
 concurrency:
@@ -24,7 +24,7 @@ jobs:
         run: |
           set -euo pipefail
           if [[ -z "$GH_TOKEN" ]]; then
-            echo "::error::Missing SUB2API_SYNC_TOKEN secret. Create a fine-grained PAT with Contents read/write on ludafenqi/sub2api and add it as an Actions secret."
+            echo "::error::Missing SUB2API_SYNC_TOKEN secret. Create a fine-grained PAT with Contents read/write and Workflows read/write on ludafenqi/sub2api and add it as an Actions secret."
             exit 1
           fi
           upstream=$(gh api repos/Wei-Shaw/sub2api/branches/main --jq .commit.sha) || { echo "::error::Cannot read upstream Wei-Shaw/sub2api (check PAT/token or network)."; exit 1; }
