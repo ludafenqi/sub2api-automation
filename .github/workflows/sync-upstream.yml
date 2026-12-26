@@ -24,7 +24,7 @@ jobs:
         run: |
           set -euo pipefail
           if [[ -z "$GH_TOKEN" ]]; then
-            echo "::error::Missing SUB2API_SYNC_TOKEN secret. Create a PAT with Contents read/write on ludafenqi/sub2api and add it as an Actions secret."
+            echo "::error::Missing SUB2API_SYNC_TOKEN secret. Create a fine-grained PAT with Contents read/write on ludafenqi/sub2api and add it as an Actions secret."
             exit 1
           fi
           upstream=$(gh api repos/Wei-Shaw/sub2api/branches/main --jq .commit.sha) || { echo "::error::Cannot read upstream Wei-Shaw/sub2api (check PAT/token or network)."; exit 1; }
@@ -43,8 +43,13 @@ jobs:
           GH_TOKEN: ${{ secrets.SUB2API_SYNC_TOKEN }}
         run: |
           set -euo pipefail
-          gh api --method POST repos/ludafenqi/sub2api/merge-upstream \
-            -f branch=main || { echo "::error::merge-upstream failed (409/422 usually means fork diverged from upstream; check branch protection or sync manually)."; exit 1; }
+          gh auth setup-git
+          git clone --single-branch --branch main https://github.com/ludafenqi/sub2api.git fork
+          cd fork
+          git remote add upstream https://github.com/Wei-Shaw/sub2api.git
+          git fetch --no-tags upstream main
+          git merge --ff-only upstream/main || { echo "::error::Fork main has diverged from upstream; resolve manually to preserve custom commits."; exit 1; }
+          git push origin main
       - name: Verify synchronized commit
         if: steps.compare.outputs.changed == 'true'
         id: verify
@@ -54,7 +59,7 @@ jobs:
           set -euo pipefail
           fork=$(gh api repos/ludafenqi/sub2api/branches/main --jq .commit.sha)
           upstream=$(gh api repos/Wei-Shaw/sub2api/branches/main --jq .commit.sha)
-          test "$fork" = "$upstream" || { echo "::error::Fork HEAD ($fork) does not match upstream ($upstream) after merge-upstream."; exit 1; }
+          test "$fork" = "$upstream" || { echo "::error::Fork HEAD ($fork) does not match upstream ($upstream) after fast-forward sync."; exit 1; }
           echo "sha=$fork" >> "$GITHUB_OUTPUT"
       - name: Trigger test image build
         if: steps.compare.outputs.changed == 'true'
