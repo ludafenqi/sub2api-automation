@@ -1,6 +1,6 @@
 # Sub2API Automation
 
-This private repository automates the unmodified upstream fork at
+This public repository automates the unmodified upstream fork at
 [ludafenqi/sub2api](https://github.com/ludafenqi/sub2api).
 
 ## Operating model
@@ -21,12 +21,12 @@ This private repository automates the unmodified upstream fork at
 
 ### 1. Add the upstream-sync token
 
-Create two fine-grained personal access tokens, each limited to the named repository:
+Create one fine-grained personal access token limited to ludafenqi/sub2api:
 
-- SUB2API_SYNC_TOKEN: repository ludafenqi/sub2api, Contents read/write.
-- SUB2API_DISPATCH_TOKEN: repository ludafenqi/sub2api-automation, Contents read/write (needed to send the repository_dispatch event).
-
-Both tokens need Metadata read-only (automatically selected). Do not use a broad classic token if fine-grained tokens are available.
+- SUB2API_SYNC_TOKEN: repository access `Only select repositories` -> `ludafenqi/sub2api`, with `Contents: Read and write` and `Workflows: Read and write` (the latter is required because upstream commits may add or update `.github/workflows/*` files).
+- `Metadata: Read-only` is automatically selected. Do not use a broad classic token if fine-grained tokens are available.
+- Add it as an Actions repository secret named `SUB2API_SYNC_TOKEN` in `ludafenqi/sub2api-automation`.
+- The `repository_dispatch` event that triggers the test-image build uses the workflow's built-in `GITHUB_TOKEN` with `contents: write`; no separate dispatch token is needed.
 
 ### 2. Enable Actions and package publishing
 
@@ -71,14 +71,14 @@ inputs.
 
 | Workflow | Trigger | Effect |
 |---|---|---|
-| sync-upstream.yml | Daily at 03:17 UTC, or manual | Syncs fork main; no-op when already current |
+| sync-upstream.yml | Daily at 03:17 UTC, or manual (optional `force` input) | Fast-forward syncs fork main and dispatches test-image build; no-op when already current unless forced |
 | build-test-image.yml | Successful sync dispatch, or manual | Builds and smoke-tests a multi-platform test image |
 | publish.yml | Manual only | Promotes a selected test image after explicit confirmation |
 | deploy.yml | Manual only | Backs up PostgreSQL and deploys an immutable image after explicit confirmation |
 
 ## Normal operating procedure
 
-1. Wait for the daily sync, or run Sync upstream main manually.
+1. Wait for the daily sync, or run Sync upstream main manually (tick `force` to rebuild even when already current).
 2. Check Build test image completed successfully for the new commit.
 3. Run Publish Sub2API image manually, enter the full 40-character source SHA,
    and tick confirm_publish.
