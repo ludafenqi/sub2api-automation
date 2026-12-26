@@ -4,6 +4,12 @@ on:
   schedule:
     - cron: "17 3 * * *"
   workflow_dispatch:
+    inputs:
+      force:
+        description: Force sync check and dispatch test image build even when already current
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: write
@@ -31,7 +37,7 @@ jobs:
           fork=$(gh api repos/ludafenqi/sub2api/branches/main --jq .commit.sha) || { echo "::error::Cannot read fork ludafenqi/sub2api (check PAT permissions)."; exit 1; }
           echo "upstream=$upstream" >> "$GITHUB_OUTPUT"
           echo "fork_before=$fork" >> "$GITHUB_OUTPUT"
-          if [[ "$upstream" == "$fork" ]]; then
+          if [[ "$upstream" == "$fork" && "${{ inputs.force }}" != 'true' ]]; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
             echo "Fork is already current."
           else
